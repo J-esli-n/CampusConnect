@@ -3,7 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#111827" />
+    <meta name="theme-color" content="#f6f7fb" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="CampusConnect" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/campusconnect-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/campusconnect-icon-180.png" />
     <title>CampusConnect — Your campus, in sync</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,17 +16,52 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <div class="app-shell">
+    <main class="login-page" id="login-page">
+      <section class="login-card" aria-labelledby="login-title">
+        <div class="login-brand">
+          <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
+          <span>campus<span class="brand-light">connect</span></span>
+        </div>
+        <div class="login-heading">
+          <span class="login-seal">N</span>
+          <div>
+            <p>STUDENT PORTAL</p>
+            <h1 id="login-title">Welcome to<br />CampusConnect</h1>
+          </div>
+        </div>
+        <p class="login-college">New Horizon College of Engineering</p>
+        <form id="login-form" novalidate>
+          <label for="login-email">Email address</label>
+          <input id="login-email" name="email" type="email" autocomplete="email" placeholder="Enter your email" required />
+          <label for="login-password">Password</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+          <p class="login-error" id="login-error" role="alert" aria-live="polite"></p>
+          <button class="login-submit" type="submit">Sign in <span>→</span></button>
+        </form>
+        <button class="install-app-button" id="install-app" type="button">Install CampusConnect</button>
+        <p class="install-help" id="install-help" role="status" aria-live="polite" hidden></p>
+      </section>
+    </main>
+    <div class="app-shell" id="app-shell" hidden>
       <aside class="sidebar" id="sidebar">
         <a class="brand" href="#" data-page="dashboard" aria-label="CampusConnect home">
           <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
           <span>campus<span class="brand-light">connect</span></span>
         </a>
-        <button class="campus-switcher" type="button" data-toast="Campus switching is coming soon." aria-label="Change campus">
-          <div class="campus-seal">N</div>
-          <div><strong>New Horizon College of Engineering</strong><small>Student portal</small></div>
-          <span class="chevron">⌄</span>
-        </button>
+        <div class="campus-menu">
+          <button class="campus-switcher" id="campus-switcher" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="campus-options">
+            <div class="campus-seal">N</div>
+            <div><strong>New Horizon College of Engineering</strong><small>Student portal</small></div>
+            <span class="chevron">⌄</span>
+          </button>
+          <div class="dropdown-menu campus-options" id="campus-options" role="menu" hidden>
+            <button type="button" role="menuitem" class="dropdown-option selected" data-campus="New Horizon College of Engineering">
+              <span class="dropdown-option-icon">N</span>
+              <span><strong>New Horizon College of Engineering</strong><small>Current campus</small></span>
+              <span class="dropdown-check">✓</span>
+            </button>
+          </div>
+        </div>
         <div class="nav-label">YOUR CAMPUS</div>
         <nav class="main-nav" aria-label="Main navigation">
           <button class="nav-item active" data-page="dashboard" aria-current="page"><span class="nav-icon">⌂</span>Overview</button>
@@ -34,7 +74,7 @@
         </nav>
         <div class="sidebar-bottom">
           <div class="help-card"><span class="help-icon">✳</span><strong>Need a hand?</strong><p>We’re here to help you find your way.</p><button data-toast="Opening the student support centre…">Visit help centre <span>→</span></button></div>
-          <button class="profile-button" type="button" data-toast="Profile settings are coming soon."><span class="avatar avatar-small">JM</span><span class="profile-name"><strong>Jordan Miller</strong><small>Year 2 · Computer Science</small></span><span class="more">···</span></button>
+          <button class="profile-button" type="button" data-toast="Profile settings are coming soon."><span class="avatar avatar-small">J</span><span class="profile-name"><strong>Jeslin</strong><small>Year 2 · Computer Science</small></span><span class="more">···</span></button>
         </div>
       </aside>
 
@@ -45,7 +85,18 @@
           <div class="topbar-actions">
             <label class="search-box"><span>⌕</span><input id="global-search" type="search" placeholder="Search anything..." aria-label="Search campus" /><kbd>⌘ K</kbd></label>
             <button class="icon-button notification-button" aria-label="Notifications" data-toast="You’re all caught up!"><span>♧</span><i></i></button>
-            <span class="avatar">JM</span>
+            <div class="profile-menu">
+              <button class="avatar profile-trigger" id="profile-trigger" type="button" aria-label="Open profile menu" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-options">J</button>
+              <div class="dropdown-menu profile-options" id="profile-options" role="menu" hidden>
+                <div class="profile-menu-header">
+                  <span class="avatar avatar-large">J</span>
+                  <div><strong>Jeslin</strong><small>abcnhce@gmail.com</small></div>
+                </div>
+                <button type="button" role="menuitem" class="dropdown-option" data-profile-action="profile"><span class="dropdown-symbol">♙</span><span>Profile</span></button>
+                <button type="button" role="menuitem" class="dropdown-option" data-profile-action="settings"><span class="dropdown-symbol">⚙</span><span>Settings</span></button>
+                <button type="button" role="menuitem" class="dropdown-option" data-profile-action="signout"><span class="dropdown-symbol">↪</span><span>Sign out</span></button>
+              </div>
+            </div>
           </div>
         </header>
         <div id="content" class="content"></div>
@@ -54,5 +105,14 @@
     <button class="sidebar-backdrop" id="sidebar-backdrop" aria-label="Close menu"></button>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="app.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("service-worker.js").catch(error => {
+            console.error("CampusConnect offline support could not be enabled.", error);
+          });
+        });
+      }
+    </script>
   </body>
 </html>

@@ -17,6 +17,7 @@ The project is a static front-end application built with vanilla HTML, CSS, and 
 - Category and weekday filtering
 - Modal dialogs and toast notifications for user actions
 - Mobile sidebar navigation
+- Installable Progressive Web App (PWA) with offline app-shell support
 - Keyboard shortcut: `Ctrl+K` or `Cmd+K` to focus search
 - Responsive layouts for desktop, tablet, and mobile screens
 
@@ -66,6 +67,15 @@ npx serve .
 ```
 
 A local server is recommended because it keeps browser and resource-loading behavior consistent.
+
+## Install on a phone
+
+The app must be served from HTTPS to install on a phone (localhost is allowed only on the same device).
+
+- **Android:** Open the deployed site in Chrome, tap **Install CampusConnect** (or Chrome's install prompt), and confirm.
+- **iPhone/iPad:** Open the deployed site in Safari, tap **Share**, choose **Add to Home Screen**, then tap **Add**.
+
+Once installed, CampusConnect can launch from the home screen and its app shell is available offline. The demo sign-in and campus content still run locally in the browser; this static project does not provide server-backed authentication or live data.
 
 ## Navigation
 
