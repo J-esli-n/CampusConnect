@@ -28,6 +28,31 @@ const schedule = [
   { time: "14:00", title: "Software Engineering", room: "Tech Building · Room 310", tone: "gold" }
 ];
 
+const scheduleByDay = {
+  Monday: [
+    { time: "09:00", title: "Human Computer Interaction", room: "Tech Building · Room 204", tone: "" },
+    { time: "11:00", title: "Database Systems", room: "West Hall · Room 118", tone: "mint" },
+    { time: "14:00", title: "Software Engineering", room: "Tech Building · Room 310", tone: "gold" }
+  ],
+  Tuesday: [
+    { time: "10:00", title: "Web Technologies", room: "Innovation Hall · Room 102", tone: "" },
+    { time: "13:00", title: "Database Systems Lab", room: "Tech Building · Lab 6", tone: "mint" }
+  ],
+  Wednesday: [
+    { time: "09:00", title: "Software Engineering", room: "Tech Building · Room 310", tone: "gold" },
+    { time: "12:00", title: "Human Computer Interaction Lab", room: "Tech Building · Lab 3", tone: "" },
+    { time: "15:00", title: "Design Society Meetup", room: "Student Union · Studio 2", tone: "purple" }
+  ],
+  Thursday: [
+    { time: "11:00", title: "Algorithms and Data Structures", room: "West Hall · Room 118", tone: "mint" },
+    { time: "14:00", title: "Professional Skills", room: "Business School · Room 205", tone: "gold" }
+  ],
+  Friday: [
+    { time: "09:00", title: "Database Systems", room: "West Hall · Room 118", tone: "mint" },
+    { time: "11:30", title: "Software Project Seminar", room: "Innovation Hall · Room 201", tone: "" }
+  ]
+};
+
 const resources = [
   { title: "Computer Science — Year 2 Notes", text: "Lecture notes, revision guides and practice papers shared by your classmates.", type: "Study notes", author: "Maya Chen" },
   { title: "Academic Writing Toolkit", text: "A quick guide to citations, structuring essays and finding credible sources.", type: "Guide", author: "Learning Centre" },
@@ -56,11 +81,41 @@ const pageNames = {
   timetable: "Timetable",
   "lost-found": "Lost & found",
   resources: "Resources",
-  clubs: "Clubs & societies"
+  clubs: "Clubs & societies",
+  search: "Search"
 };
 let activePage = "dashboard";
 let activeFilter = "All";
 let toastTimer;
+let lastFocusedElement = null;
+
+function readStoredSet(key) {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+  } catch {
+    return new Set();
+  }
+}
+
+function writeStoredSet(key, values) {
+  try {
+    localStorage.setItem(key, JSON.stringify([...values]));
+  } catch {
+    // The app remains usable when browser storage is unavailable.
+  }
+}
+
+const joinedClubs = readStoredSet("campusconnect.joinedClubs");
+const joinedEvents = readStoredSet("campusconnect.joinedEvents");
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
 
 function announcementMarkup(item) {
   return `<article class="notice searchable"><div class="notice-mark ${item.tone || ""}">${item.icon}</div><div class="notice-body"><div class="notice-title"><strong>${item.title}</strong><time>${item.time}</time></div><p>${item.text}</p><span class="tag ${item.urgent ? "urgent" : ""}">${item.tag}</span></div></article>`;
@@ -74,7 +129,7 @@ function dashboard() {
   const today = new Date();
   const date = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const greeting = today.getHours() < 12 ? "Good morning" : today.getHours() < 18 ? "Good afternoon" : "Good evening";
-  return `<div class="welcome-row"><div><div class="eyebrow">TODAY · ${date.toUpperCase()}</div><h1>${greeting}, Jordan <span>✦</span></h1><p>Here’s what’s happening around your campus today.</p></div><div class="date-pill"><span>▦</span>${date}</div></div>
+  return `<div class="welcome-row"><div><div class="eyebrow">TODAY · ${date.toUpperCase()}</div><h1>${greeting}, Jeslin <span>✦</span></h1><p>Here’s what’s happening around your campus today.</p></div><div class="date-pill"><span>▦</span>${date}</div></div>
     <section class="hero"><div class="hero-copy"><span class="hero-kicker">Your campus, in sync</span><h2>Make this semester count.</h2><p>Discover what’s happening, find your people, and stay in the loop.</p><button class="primary-light" data-page="events">Explore campus events <span>→</span></button></div><div class="hero-art" aria-hidden="true"><span class="art-spark">✦</span><div class="art-card back"><span class="sun">✦</span><small>YOUR CAMPUS</small></div><div class="art-card front"><span class="sun">✳</span><small>FIND YOUR NEXT</small></div></div></section>
     <div class="dashboard-grid"><div class="left-stack"><section class="panel"><div class="panel-heading"><div><h3>Latest announcements</h3><p>Important updates from around campus</p></div><button class="text-link" data-page="announcements">View all →</button></div><div class="notice-list">${announcements.slice(0,3).map(announcementMarkup).join("")}</div></section>
       <section class="panel"><div class="panel-heading"><div><h3>Coming up on campus</h3><p>Save a spot at something you’ll love</p></div><button class="text-link" data-page="events">All events →</button></div>${events.slice(0,3).map(item => eventMarkup(item, false)).join("")}</section></div>
@@ -85,20 +140,54 @@ function dashboard() {
 function listingPage(title, subtitle, items, filters, kind) {
   const headingAction = kind === "lost" ? `<button class="action-button" data-action="report">＋ Report an item</button>` : "";
   const cards = items.map(item => {
-    if (kind === "club") return `<article class="listing-card searchable"><div class="club-icon ${item.tone}">${item.icon}</div><h3>${item.title}</h3><p>${item.text}</p><div class="listing-meta"><span>${item.type}</span><button class="action-button" data-action="join" data-title="${item.title}">Join club</button></div></article>`;
-    if (kind === "event") return `<article class="listing-card searchable"><div class="event-listing-head"><div class="event-date"><b>${item.day}</b><small>${item.month}</small></div><span class="tag">${item.type}</span></div><h3>${item.title}</h3><p>${item.text}</p><div class="listing-meta"><span>${item.dateLabel} · ${item.author}</span><button class="action-button" data-action="event" data-title="${item.title}">Join event</button></div></article>`;
+    if (kind === "club") {
+      const joined = joinedClubs.has(item.title);
+      return `<article class="listing-card searchable"><div class="club-icon ${item.tone}">${item.icon}</div><h3>${item.title}</h3><p>${item.text}</p><div class="listing-meta"><span>${item.type}</span><button class="action-button" data-action="join" data-title="${item.title}" ${joined ? "disabled" : ""}>${joined ? "Joined ✓" : "Join club"}</button></div></article>`;
+    }
+    if (kind === "event") {
+      const joined = joinedEvents.has(item.title);
+      return `<article class="listing-card searchable"><div class="event-listing-head"><div class="event-date"><b>${item.day}</b><small>${item.month}</small></div><span class="tag">${item.type}</span></div><h3>${item.title}</h3><p>${item.text}</p><div class="listing-meta"><span>${item.dateLabel} · ${item.author}</span><button class="action-button" data-action="event" data-title="${item.title}" ${joined ? "disabled" : ""}>${joined ? "Added ✓" : "Join event"}</button></div></article>`;
+    }
     return `<article class="listing-card searchable"><h3>${item.title}</h3><p>${item.text}</p><div class="listing-meta"><span>${item.type} · ${item.author}</span><button class="action-button" data-action="${kind === "resource" ? "resource" : "contact"}" data-title="${item.title}">${kind === "resource" ? "Open resource" : "View details"}</button></div></article>`;
   }).join("");
   return `<div class="section-heading"><div><div class="eyebrow">CAMPUS CONNECT</div><h1>${title}</h1><p>${subtitle}</p></div>${headingAction}</div>${filters ? `<div class="filter-row">${filters.map((filter, index) => `<button class="filter-button ${index === 0 ? "selected" : ""}" data-filter="${filter}">${filter}</button>`).join("")}</div>` : ""}<div class="listing-grid">${cards}</div>`;
 }
 
-function renderPage(page) {
+function searchMarkup(query) {
+  const escapedQuery = escapeHtml(query);
+  const searchableItems = [
+    ...announcements.map(item => ({ title: item.title, text: item.text, type: item.tag, kind: "Announcement" })),
+    ...events.map(item => ({ title: item.title, text: item.detail, type: item.category, kind: "Event" })),
+    ...resources.map(item => ({ title: item.title, text: item.text, type: item.type, kind: "Resource" })),
+    ...lostItems.map(item => ({ title: item.title, text: item.text, type: item.type, kind: "Lost & found" })),
+    ...clubs.map(item => ({ title: item.title, text: item.text, type: item.type, kind: "Club" }))
+  ];
+  const matches = searchableItems.filter(item => `${item.title} ${item.text} ${item.type}`.toLowerCase().includes(query));
+  const cards = matches.map(item => `<article class="listing-card searchable"><span class="tag">${item.kind}</span><h3 style="margin-top:10px">${item.title}</h3><p>${item.text}</p><div class="listing-meta"><span>${item.type}</span></div></article>`).join("");
+  return `<div class="section-heading"><div><div class="eyebrow">CAMPUS CONNECT</div><h1>Search</h1><p>${matches.length} result${matches.length === 1 ? "" : "s"} for “${escapedQuery}”</p></div></div><div class="listing-grid">${cards || `<div class="empty-state full-width"><strong>No matches found</strong>Try another campus search.</div>`}</div>`;
+}
+
+function timetableMarkup(dayName) {
+  const items = scheduleByDay[dayName] || scheduleByDay.Monday;
+  return items.map(item => `<div class="schedule-item"><time class="schedule-time">${item.time}</time><span class="schedule-color ${item.tone === "purple" ? "" : item.tone}" ${item.tone === "purple" ? 'style="background:#c295db"' : ""}></span><div class="schedule-info"><strong>${item.title}</strong><small>${item.room}</small></div></div>`).join("");
+}
+
+function renderPage(page, updateHistory = true) {
   activePage = pageNames[page] ? page : "dashboard";
   activeFilter = "All";
   document.getElementById("crumb-current").textContent = pageNames[activePage];
-  document.querySelectorAll(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.page === activePage));
+  document.querySelectorAll(".nav-item").forEach(button => {
+    const selected = button.dataset.page === activePage;
+    button.classList.toggle("active", selected);
+    if (selected) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
   const content = document.getElementById("content");
+  if (updateHistory && window.location.hash !== `#${activePage}`) {
+    window.location.hash = activePage;
+  }
   if (activePage === "dashboard") content.innerHTML = dashboard();
+  if (activePage === "search") content.innerHTML = searchMarkup(document.getElementById("global-search").value.trim().toLowerCase());
   if (activePage === "announcements") content.innerHTML = listingPage("Announcements", "The latest news, notices and updates from across Northfield.", announcements, ["All", "Academics", "Campus life", "Opportunities"], "notice");
   if (activePage === "events") content.innerHTML = listingPage("Events", "Find your next thing. There’s always something happening here.", events.map(event => ({ ...event, text: event.detail, type: event.category, author: "Northfield Events" })), ["All", "Campus", "Workshop", "Arts", "Sports"], "event");
   if (activePage === "resources") content.innerHTML = listingPage("Student resources", "Notes, guides and useful links shared by your campus community.", resources, ["All", "Study notes", "Guide", "Useful links"], "resource");
@@ -117,7 +206,7 @@ function renderPage(page) {
         heading: date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
       };
     });
-    content.innerHTML = `<div class="section-heading"><div><div class="eyebrow">SPRING SEMESTER · WEEK 4</div><h1>Your timetable</h1><p>Your classes and campus schedule at a glance.</p></div><button class="action-button" data-toast="Your timetable is up to date.">↻ &nbsp; Sync schedule</button></div><div class="filter-row">${weekDays.map((day, index) => `<button class="filter-button ${index === selectedDay ? "selected" : ""}" data-day="${day.label}">${day.label}</button>`).join("")}</div><div class="panel"><div class="panel-heading"><div><h3 id="timetable-day">${weekDays[selectedDay].heading}</h3><p>3 classes · 9:00 AM – 3:00 PM</p></div></div><div class="schedule-list">${schedule.map(item => `<div class="schedule-item"><time class="schedule-time">${item.time}</time><span class="schedule-color ${item.tone}"></span><div class="schedule-info"><strong>${item.title}</strong><small>${item.room}</small></div></div>`).join("")}<div class="schedule-item"><time class="schedule-time">16:30</time><span class="schedule-color" style="background:#c295db"></span><div class="schedule-info"><strong>Design Society weekly meetup</strong><small>Student Union · Studio 2</small></div></div></div></div>`;
+    content.innerHTML = `<div class="section-heading"><div><div class="eyebrow">SPRING SEMESTER · WEEK 4</div><h1>Your timetable</h1><p>Your classes and campus schedule at a glance.</p></div><button class="action-button" data-toast="Your timetable is up to date.">↻ &nbsp; Sync schedule</button></div><div class="filter-row">${weekDays.map((day, index) => `<button class="filter-button ${index === selectedDay ? "selected" : ""}" data-day="${day.label}">${day.label}</button>`).join("")}</div><div class="panel"><div class="panel-heading"><div><h3 id="timetable-day">${weekDays[selectedDay].heading}</h3><p id="timetable-count">${scheduleByDay[weekDays[selectedDay].label.split(" · ")[0]].length} classes</p></div></div><div class="schedule-list" id="timetable-list">${timetableMarkup(weekDays[selectedDay].label.split(" · ")[0])}</div></div>`;
   }
 }
 
@@ -129,15 +218,25 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
 }
 
-function showModal(title, message, actionLabel) {
+function showModal(title, message, actionLabel, onConfirm) {
+  lastFocusedElement = document.activeElement;
   const backdrop = document.createElement("div");
   backdrop.className = "modal-backdrop";
   backdrop.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" aria-label="Close dialog">×</button><h2 id="modal-title">${title}</h2><p>${message}</p><button class="action-button modal-confirm">${actionLabel}</button></div>`;
   document.body.appendChild(backdrop);
-  const close = () => backdrop.remove();
+  const close = () => {
+    backdrop.remove();
+    if (lastFocusedElement && typeof lastFocusedElement.focus === "function") lastFocusedElement.focus();
+  };
+  backdrop.dataset.modal = "true";
   backdrop.querySelector(".modal-close").addEventListener("click", close);
   backdrop.addEventListener("click", event => { if (event.target === backdrop) close(); });
-  backdrop.querySelector(".modal-confirm").addEventListener("click", () => { close(); showToast("Done — you’re all set!"); });
+  backdrop.querySelector(".modal-confirm").addEventListener("click", () => {
+    close();
+    if (onConfirm) onConfirm();
+    else showToast("Done — you’re all set!");
+  });
+  backdrop.querySelector(".modal-close").focus();
 }
 
 document.addEventListener("click", event => {
@@ -145,7 +244,7 @@ document.addEventListener("click", event => {
   if (pageButton) {
     event.preventDefault();
     renderPage(pageButton.dataset.page);
-    document.getElementById("sidebar").classList.remove("open");
+    if (typeof setMobileMenu === "function") setMobileMenu(false);
     return;
   }
   const toastButton = event.target.closest("[data-toast]");
@@ -165,14 +264,29 @@ document.addEventListener("click", event => {
   const dayButton = event.target.closest("[data-day]");
   if (dayButton) {
     document.querySelectorAll("[data-day]").forEach(button => button.classList.toggle("selected", button === dayButton));
+    const [dayName, dateLabel] = dayButton.dataset.day.split(" · ");
     document.getElementById("timetable-day").textContent = dayButton.dataset.day.replace(" · ", ", ");
+    document.getElementById("timetable-list").innerHTML = timetableMarkup(dayName);
+    document.getElementById("timetable-count").textContent = `${scheduleByDay[dayName].length} classes`;
     return showToast("Showing your schedule for " + dayButton.dataset.day.split(" · ")[0] + ".");
   }
   const action = event.target.closest("[data-action]");
   if (action) {
     const title = action.dataset.title || "your item";
-    if (action.dataset.action === "event") return showModal(`Join ${title}?`, "Add this event to your campus plans. You can always change your mind later.", "Add to my events");
+    if (action.dataset.action === "event") {
+      if (joinedEvents.has(title)) return;
+      return showModal(`Join ${title}?`, "Add this event to your campus plans. You can always change your mind later.", "Add to my events", () => {
+        joinedEvents.add(title);
+        writeStoredSet("campusconnect.joinedEvents", joinedEvents);
+        action.textContent = "Added ✓";
+        action.disabled = true;
+        showToast(`You’re attending ${title}.`);
+      });
+    }
     if (action.dataset.action === "join") {
+      if (joinedClubs.has(title)) return;
+      joinedClubs.add(title);
+      writeStoredSet("campusconnect.joinedClubs", joinedClubs);
       action.textContent = "Joined ✓";
       action.disabled = true;
       return showToast(`You’re now a member of ${title}.`);
@@ -185,19 +299,157 @@ document.addEventListener("click", event => {
 
 document.getElementById("global-search").addEventListener("input", event => {
   const query = event.target.value.trim().toLowerCase();
-  if (query && activePage === "dashboard") {
-    renderPage("announcements");
-    event.target.value = query;
+  if (query) {
+    renderPage("search", false);
+    if (window.location.hash !== "#search") history.replaceState(null, "", "#search");
+  } else if (activePage === "search") {
+    renderPage("dashboard", false);
+    if (window.location.hash !== "#dashboard") history.replaceState(null, "", "#dashboard");
   }
-  document.querySelectorAll(".searchable").forEach(card => { card.hidden = !!query && !card.textContent.toLowerCase().includes(query); });
 });
 
-document.getElementById("mobile-menu").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
+const mobileMenu = document.getElementById("mobile-menu");
+const sidebar = document.getElementById("sidebar");
+const sidebarBackdrop = document.getElementById("sidebar-backdrop");
+
+function setMobileMenu(open) {
+  sidebar.classList.toggle("open", open);
+  sidebarBackdrop.classList.toggle("show", open);
+  mobileMenu.setAttribute("aria-expanded", String(open));
+  mobileMenu.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+}
+
+mobileMenu.addEventListener("click", () => setMobileMenu(!sidebar.classList.contains("open")));
+sidebarBackdrop.addEventListener("click", () => setMobileMenu(false));
+
+document.querySelector(".search-box").addEventListener("click", () => {
+  if (window.matchMedia("(max-width: 760px)").matches) {
+    document.querySelector(".search-box").classList.add("expanded");
+    document.getElementById("global-search").focus();
+  }
+});
+
 document.addEventListener("keydown", event => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
+    document.querySelector(".search-box").classList.add("expanded");
     document.getElementById("global-search").focus();
   }
-  if (event.key === "Escape") document.getElementById("sidebar").classList.remove("open");
+  if (event.key === "Escape") {
+    setMobileMenu(false);
+    document.querySelector(".search-box").classList.remove("expanded");
+    if (typeof campusSwitcher !== "undefined") {
+      setDropdownOpen(campusSwitcher, campusOptions, false);
+      setDropdownOpen(profileTrigger, profileOptions, false);
+    }
+    const modal = document.querySelector(".modal-backdrop");
+    if (modal) modal.querySelector(".modal-close").click();
+  }
 });
-renderPage("dashboard");
+
+window.addEventListener("hashchange", () => {
+  const page = window.location.hash.slice(1) || "dashboard";
+  renderPage(page, false);
+});
+
+const loginPage = document.getElementById("login-page");
+const appShell = document.getElementById("app-shell");
+const loginForm = document.getElementById("login-form");
+const loginEmail = document.getElementById("login-email");
+const loginPassword = document.getElementById("login-password");
+const loginError = document.getElementById("login-error");
+
+function showCampusPortal() {
+  loginPage.classList.add("hidden");
+  appShell.hidden = false;
+  document.getElementById("global-search").focus();
+}
+
+if (sessionStorage.getItem("campusconnect.authenticated") === "true") {
+  showCampusPortal();
+}
+
+loginForm.addEventListener("submit", event => {
+  event.preventDefault();
+  loginEmail.classList.remove("invalid");
+  loginPassword.classList.remove("invalid");
+
+  const validEmail = loginEmail.value.trim() === "abcnhce@gmail.com";
+  const validPassword = loginPassword.value === "abcnhce123";
+
+  if (!validEmail || !validPassword) {
+    loginError.textContent = "The email or password is incorrect.";
+    if (!validEmail) loginEmail.classList.add("invalid");
+    if (!validPassword) loginPassword.classList.add("invalid");
+    (!validEmail ? loginEmail : loginPassword).focus();
+    return;
+  }
+
+  loginError.textContent = "";
+  sessionStorage.setItem("campusconnect.authenticated", "true");
+  showCampusPortal();
+});
+
+const campusSwitcher = document.getElementById("campus-switcher");
+const campusOptions = document.getElementById("campus-options");
+const profileTrigger = document.getElementById("profile-trigger");
+const profileOptions = document.getElementById("profile-options");
+
+function setDropdownOpen(button, menu, open) {
+  menu.hidden = !open;
+  button.setAttribute("aria-expanded", String(open));
+}
+
+campusSwitcher.addEventListener("click", event => {
+  event.stopPropagation();
+  const open = campusOptions.hidden;
+  setDropdownOpen(profileTrigger, profileOptions, false);
+  setDropdownOpen(campusSwitcher, campusOptions, open);
+});
+
+profileTrigger.addEventListener("click", event => {
+  event.stopPropagation();
+  const open = profileOptions.hidden;
+  setDropdownOpen(campusSwitcher, campusOptions, false);
+  setDropdownOpen(profileTrigger, profileOptions, open);
+});
+
+campusOptions.addEventListener("click", event => {
+  const option = event.target.closest("[data-campus]");
+  if (!option) return;
+  setDropdownOpen(campusSwitcher, campusOptions, false);
+  showToast(`${option.dataset.campus} is selected.`);
+});
+
+profileOptions.addEventListener("click", event => {
+  const action = event.target.closest("[data-profile-action]");
+  if (!action) return;
+  setDropdownOpen(profileTrigger, profileOptions, false);
+
+  if (action.dataset.profileAction === "signout") {
+    sessionStorage.removeItem("campusconnect.authenticated");
+    appShell.hidden = true;
+    loginPage.classList.remove("hidden");
+    loginEmail.value = "";
+    loginPassword.value = "";
+    loginError.textContent = "";
+    loginEmail.focus();
+  } else if (action.dataset.profileAction === "profile") {
+    showToast("Profile settings are coming soon.");
+  } else {
+    showToast("Account settings are coming soon.");
+  }
+});
+
+document.addEventListener("click", () => {
+  setDropdownOpen(campusSwitcher, campusOptions, false);
+  setDropdownOpen(profileTrigger, profileOptions, false);
+});
+
+document.getElementById("announcement-count").textContent = String(announcements.length);
+let initialPage = window.location.hash.slice(1) || "dashboard";
+if (initialPage === "search" && !document.getElementById("global-search").value.trim()) {
+  initialPage = "dashboard";
+  window.history.replaceState(null, "", "#dashboard");
+}
+renderPage(pageNames[initialPage] ? initialPage : "dashboard", false);
