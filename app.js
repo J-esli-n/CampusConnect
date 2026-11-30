@@ -365,10 +365,6 @@ function showCampusPortal() {
   document.getElementById("global-search").focus();
 }
 
-if (sessionStorage.getItem("campusconnect.authenticated") === "true") {
-  showCampusPortal();
-}
-
 loginForm.addEventListener("submit", event => {
   event.preventDefault();
   loginEmail.classList.remove("invalid");
@@ -386,8 +382,49 @@ loginForm.addEventListener("submit", event => {
   }
 
   loginError.textContent = "";
-  sessionStorage.setItem("campusconnect.authenticated", "true");
   showCampusPortal();
+});
+
+const installAppButton = document.getElementById("install-app");
+const installHelp = document.getElementById("install-help");
+let deferredInstallPrompt = null;
+
+if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) {
+  installAppButton.hidden = true;
+}
+
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+});
+
+installAppButton.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) {
+    installHelp.textContent = "On iPhone or iPad, open this page in Safari, tap Share, then choose Add to Home Screen. On Android, open the browser menu and choose Install app or Add to Home screen.";
+    installHelp.hidden = false;
+    return;
+  }
+
+  try {
+    await deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    if (choice.outcome === "accepted") {
+      installHelp.textContent = "CampusConnect is being installed.";
+      installHelp.hidden = false;
+    }
+  } catch (error) {
+    console.error("CampusConnect installation could not be started.", error);
+    installHelp.textContent = "Installation could not be started. Use your browser menu to install this app.";
+    installHelp.hidden = false;
+  }
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  installAppButton.hidden = true;
+  installHelp.textContent = "CampusConnect is installed and ready to open from your home screen.";
+  installHelp.hidden = false;
 });
 
 const campusSwitcher = document.getElementById("campus-switcher");
@@ -427,7 +464,6 @@ profileOptions.addEventListener("click", event => {
   setDropdownOpen(profileTrigger, profileOptions, false);
 
   if (action.dataset.profileAction === "signout") {
-    sessionStorage.removeItem("campusconnect.authenticated");
     appShell.hidden = true;
     loginPage.classList.remove("hidden");
     loginEmail.value = "";

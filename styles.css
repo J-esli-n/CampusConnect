@@ -32,7 +32,12 @@ button { cursor: pointer; }
 .login-submit { height: 46px; border: 0; border-radius: 8px; color: #fff; background: #5268e8; font-size: 13px; font-weight: 700; }
 .login-submit:hover { background: #465acb; }
 .login-submit span { margin-left: 5px; }
+.install-app-button { width: 100%; margin-top: 12px; padding: 11px; border: 1px solid #e1e6ff; border-radius: 8px; color: #5268e8; background: #f7f8ff; font-size: 12px; font-weight: 700; }
+.install-app-button:hover { background: #eef0ff; }
+.install-help { margin: 10px 0 0; color: #737d92; font-size: 11px; line-height: 1.5; text-align: center; }
+.install-help[hidden] { display: none; }
 .app-shell { min-height: 100vh; display: flex; }
+.app-shell[hidden] { display: none; }
 .sidebar { width: 258px; position: fixed; inset: 0 auto 0 0; z-index: 5; padding: 27px 17px 18px; background: #fff; border-right: 1px solid #eef0f4; display: flex; flex-direction: column; }
 .sidebar-backdrop { display: none; position: fixed; z-index: 4; inset: 0; border: 0; background: #17203566; }
 .brand { display: flex; gap: 10px; align-items: center; padding: 0 10px; color: #232b3e; font: 800 18px Manrope,sans-serif; text-decoration: none; letter-spacing: -.7px; }

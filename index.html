@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f6f7fb" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="CampusConnect" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/campusconnect-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/campusconnect-icon-180.png" />
     <title>CampusConnect — Your campus, in sync</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,6 +38,8 @@
           <p class="login-error" id="login-error" role="alert" aria-live="polite"></p>
           <button class="login-submit" type="submit">Sign in <span>→</span></button>
         </form>
+        <button class="install-app-button" id="install-app" type="button">Install CampusConnect</button>
+        <p class="install-help" id="install-help" role="status" aria-live="polite" hidden></p>
       </section>
     </main>
     <div class="app-shell" id="app-shell" hidden>
@@ -98,5 +105,14 @@
     <button class="sidebar-backdrop" id="sidebar-backdrop" aria-label="Close menu"></button>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="app.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("service-worker.js").catch(error => {
+            console.error("CampusConnect offline support could not be enabled.", error);
+          });
+        });
+      }
+    </script>
   </body>
 </html>
