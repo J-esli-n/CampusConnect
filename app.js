@@ -53,12 +53,76 @@ const scheduleByDay = {
   ]
 };
 
-const resources = [
-  { title: "Computer Science — Year 2 Notes", text: "Lecture notes, revision guides and practice papers shared by your classmates.", type: "Study notes", author: "Maya Chen" },
-  { title: "Academic Writing Toolkit", text: "A quick guide to citations, structuring essays and finding credible sources.", type: "Guide", author: "Learning Centre" },
-  { title: "Student Software Collection", text: "Access free licenses for development, design and productivity tools.", type: "Useful links", author: "IT Services" },
-  { title: "Exam Revision: Data Structures", text: "A curated collection of flashcards and worked examples for your next exam.", type: "Study notes", author: "Leo Park" }
+const subjects = [
+  { code: "24SCS11", name: "Mathematics for Computational Thinking", faculty: "Prof. Asha K" },
+  { code: "24SCS12", name: "Advanced Algorithms", faculty: "Prof. Sukrutha A K" },
+  { code: "24SCS13", name: "Concurrent Programming", faculty: "Prof. Anu Mohan" },
+  { code: "24SCS14", name: "UX/UI Design Principles", faculty: "Prof. Anusha R" },
+  { code: "24SCS15", name: "Research Methodology and IPR", faculty: "Prof. Amrutha B" },
+  { code: "24SCL16", name: "Advanced Algorithms Lab", faculty: "Prof. Sukrutha A K" },
+  { code: "24SCL17", name: "UX/UI Design Principles Lab", faculty: "Prof. Anusha R" }
 ];
+
+const resourceDates = [
+  "Mon, 30 Nov 2026 · 9:15 AM",
+  "Mon, 30 Nov 2026 · 10:40 AM",
+  "Mon, 30 Nov 2026 · 1:20 PM"
+];
+
+const resources = subjects.flatMap((subject, index) => {
+  const isLab = subject.code.startsWith("24SCL");
+  const assignmentModes = [
+    ["pdf", "ppt"],
+    ["pdf"],
+    ["image", "link"],
+    ["link"],
+    ["pdf", "link"],
+    ["pdf", "ppt"],
+    ["image"]
+  ][index];
+
+  return [
+    {
+      id: `${subject.code}-question-bank`,
+      subjectCode: subject.code,
+      subjectName: subject.name,
+      title: isLab ? "Lab viva question bank" : "Unit I & II question bank",
+      text: isLab ? "Practice questions and viva prompts for the completed lab experiments." : "Faculty-curated practice questions for the first two course modules.",
+      type: "Question bank",
+      uploadedBy: subject.faculty,
+      uploadedAt: resourceDates[0],
+      formats: ["PDF"]
+    },
+    {
+      id: `${subject.code}-notes`,
+      subjectCode: subject.code,
+      subjectName: subject.name,
+      title: isLab ? "Experiment notes and code reference" : "Module-wise lecture notes",
+      text: isLab ? "Experiment briefs, implementation notes, and lab reference material." : "Lecture notes and key concepts for the current semester.",
+      type: "Notes",
+      uploadedBy: subject.faculty,
+      uploadedAt: resourceDates[1],
+      formats: ["PDF", "PPT"]
+    },
+    {
+      id: `${subject.code}-assignment`,
+      subjectCode: subject.code,
+      subjectName: subject.name,
+      title: isLab ? "Lab assignment 01" : "Assignment 01",
+      text: `Complete the ${subject.name} assignment and submit it in one of the formats selected by your faculty.`,
+      type: "Assignment",
+      uploadedBy: subject.faculty,
+      uploadedAt: resourceDates[2],
+      formats: assignmentModes.map(mode => mode.toUpperCase()),
+      allowedModes: assignmentModes,
+      dueAt: "Fri, 11 Dec 2026 · 11:59 PM"
+    }
+  ];
+});
+
+let selectedResourceCourse = "All";
+let selectedResourceType = "All";
+const submittedAssignments = new Set();
 
 const lostItems = [
   { title: "Blue water bottle", text: "Found outside the North Library entrance on Tuesday afternoon.", type: "Found · Accessories", author: "Posted 2 hours ago" },
@@ -82,6 +146,7 @@ const pageNames = {
   "lost-found": "Lost & found",
   resources: "Resources",
   clubs: "Clubs & societies",
+  profile: "Profile",
   search: "Search"
 };
 let activePage = "dashboard";
@@ -115,6 +180,66 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+const defaultProfile = {
+  name: "Jeslin",
+  usn: "",
+  fatherName: "",
+  motherName: "",
+  phone: "",
+  address: "",
+  bloodGroup: "",
+  physics: "",
+  chemistry: "",
+  mathematics: ""
+};
+
+function getProfile() {
+  try {
+    return { ...defaultProfile, ...JSON.parse(localStorage.getItem("campusconnect.profile") || "{}") };
+  } catch {
+    return { ...defaultProfile };
+  }
+}
+
+function profilePage() {
+  const profile = getProfile();
+  const field = (label, name, type = "text", placeholder = "") =>
+    `<label class="profile-field"><span>${label}</span><input type="${type}" name="${name}" value="${escapeHtml(profile[name] || "")}" placeholder="${placeholder}" /></label>`;
+
+  return `<div class="section-heading profile-heading"><div><div class="eyebrow">STUDENT INFORMATION</div><h1>Your profile</h1><p>Manage your personal and academic details.</p></div></div>
+    <form class="profile-layout" id="profile-form">
+      <aside class="profile-summary panel">
+        <div class="profile-avatar">J</div>
+        <h2>${escapeHtml(profile.name || "Jeslin")}</h2>
+        <p>${escapeHtml(profile.usn || "USN not added")}</p>
+        <span class="profile-course">Computer Science · Year 2</span>
+      </aside>
+      <div class="profile-details">
+        <section class="panel profile-panel">
+          <div class="panel-heading"><div><h3>Personal information</h3><p>Your basic student details</p></div></div>
+          <div class="profile-fields">
+            ${field("Full name", "name", "text", "Enter your name")}
+            ${field("USN", "usn", "text", "Enter your USN")}
+            ${field("Father's name", "fatherName", "text", "Enter father's name")}
+            ${field("Mother's name", "motherName", "text", "Enter mother's name")}
+            ${field("Phone number", "phone", "tel", "Enter phone number")}
+            ${field("Blood group", "bloodGroup", "text", "For example: B+")}
+          </div>
+          <label class="profile-field profile-address"><span>Address</span><textarea name="address" rows="3" placeholder="Enter your address">${escapeHtml(profile.address || "")}</textarea></label>
+        </section>
+        <section class="panel profile-panel">
+          <div class="panel-heading"><div><h3>12th grade marks</h3><p>Enter your P, C and M scores</p></div></div>
+          <div class="profile-fields marks-fields">
+            ${field("Physics (P)", "physics", "number", "0")}
+            ${field("Chemistry (C)", "chemistry", "number", "0")}
+            ${field("Mathematics (M)", "mathematics", "number", "0")}
+          </div>
+        </section>
+        <div class="profile-actions"><button class="action-button" type="reset">Cancel</button><button class="primary-profile-save" type="submit">Save profile</button></div>
+      </div>
+    </form>`;
 }
 
 function announcementMarkup(item) {
@@ -162,12 +287,146 @@ function listingPage(title, subtitle, items, filters, kind) {
   return `<div class="section-heading"><div><div class="eyebrow">CAMPUS CONNECT</div><h1>${title}</h1><p>${subtitle}</p></div>${headingAction}</div>${filters ? `<div class="filter-row">${filters.map((filter, index) => `<button class="filter-button ${index === 0 ? "selected" : ""}" data-filter="${filter}">${filter}</button>`).join("")}</div>` : ""}<div class="listing-grid">${cards}</div>`;
 }
 
+function resourceCardMarkup(resource) {
+  const isAssignment = resource.type === "Assignment";
+  const submitted = submittedAssignments.has(resource.id);
+  const formats = resource.formats.map(format => `<span class="resource-format">${format}</span>`).join("");
+  const action = isAssignment
+    ? `<button class="action-button" data-action="submit-assignment" data-resource-id="${resource.id}" ${submitted ? "disabled" : ""}>${submitted ? "Submitted ✓" : "Submit assignment"}</button>`
+    : `<button class="action-button" data-action="open-resource" data-resource-id="${resource.id}">View resource</button>`;
+
+  return `<article class="resource-card">
+    <div class="resource-card-top"><span class="resource-type resource-type-${resource.type.toLowerCase().replace(" ", "-")}">${resource.type}</span><span class="resource-course-code">${resource.subjectCode}</span></div>
+    <h2>${resource.title}</h2>
+    <p class="resource-card-subject">${resource.subjectName}</p>
+    <p class="resource-card-description">${resource.text}</p>
+    <div class="resource-formats"><span>${isAssignment ? "Accepted submission" : "Available format"}</span>${formats}</div>
+    ${isAssignment ? `<p class="resource-due-date">Due ${resource.dueAt}</p>` : ""}
+    <div class="resource-card-footer">
+      <div class="resource-uploader"><strong>${isAssignment ? "Assigned by" : "Uploaded by"} ${resource.uploadedBy}</strong><time>${resource.uploadedAt}</time></div>
+      ${action}
+    </div>
+  </article>`;
+}
+
+function resourcePage() {
+  const visibleResources = resources.filter(resource =>
+    (selectedResourceCourse === "All" || resource.subjectCode === selectedResourceCourse) &&
+    (selectedResourceType === "All" || resource.type === selectedResourceType)
+  );
+  const subjectsOptions = subjects.map(subject =>
+    `<option value="${subject.code}" ${selectedResourceCourse === subject.code ? "selected" : ""}>${subject.code} · ${subject.name}</option>`
+  ).join("");
+  const resourceTypes = ["All", "Question bank", "Notes", "Assignment"];
+  const typeButtons = resourceTypes.map(type =>
+    `<button class="resource-type-filter ${selectedResourceType === type ? "selected" : ""}" type="button" data-resource-type="${type}" aria-pressed="${selectedResourceType === type}">${type}</button>`
+  ).join("");
+  const cards = visibleResources.map(resourceCardMarkup).join("");
+
+  return `<div class="section-heading resource-heading"><div><div class="eyebrow">SUBJECT MATERIALS</div><h1>Resources</h1><p>Find question banks, class notes, and assignments for your subjects.</p></div><span class="resource-total">${resources.length} resources</span></div>
+    <section class="resource-controls" aria-label="Filter subject resources">
+      <label class="resource-subject-select" for="resource-subject"><span>Subject</span><select id="resource-subject"><option value="All" ${selectedResourceCourse === "All" ? "selected" : ""}>All subjects</option>${subjectsOptions}</select></label>
+      <div class="resource-type-filters" role="group" aria-label="Resource type">${typeButtons}</div>
+    </section>
+    <div class="resource-results-heading"><strong>${visibleResources.length} ${visibleResources.length === 1 ? "resource" : "resources"}</strong><span>${selectedResourceCourse === "All" ? "Across all subjects" : subjects.find(subject => subject.code === selectedResourceCourse).name}</span></div>
+    <div class="resource-grid">${cards || `<div class="empty-state full-width"><strong>No resources in this category yet</strong>Choose another resource type or subject.</div>`}</div>
+    <p class="resource-demo-note">Demo interface: resource files and assignment submissions are not sent to a server.</p>`;
+}
+
+function updateAssignmentSubmissionField(form, mode) {
+  const field = form.querySelector("#assignment-submission-field");
+  if (mode === "link") {
+    field.innerHTML = `<label for="assignment-link">Submission link</label><input id="assignment-link" name="submissionLink" type="url" placeholder="https://..." required />`;
+    return;
+  }
+
+  const acceptByMode = {
+    pdf: ".pdf,application/pdf",
+    ppt: ".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    image: ".png,.jpg,.jpeg,image/png,image/jpeg"
+  };
+  const formats = {
+    pdf: "PDF",
+    ppt: "PPT or PPTX",
+    image: "PNG or JPEG image"
+  };
+  field.innerHTML = `<label for="assignment-file">Upload ${formats[mode]}</label><input id="assignment-file" name="submissionFile" type="file" accept="${acceptByMode[mode]}" required /><small>Accepted: ${formats[mode]}</small>`;
+}
+
+function openAssignmentSubmission(resource) {
+  lastFocusedElement = document.activeElement;
+  const backdrop = document.createElement("div");
+  backdrop.className = "modal-backdrop";
+  const modeOptions = resource.allowedModes.map(mode =>
+    `<option value="${mode}">${mode === "pdf" ? "PDF" : mode === "ppt" ? "PPT / PPTX" : mode === "image" ? "PNG / JPEG image" : "Link"}</option>`
+  ).join("");
+  backdrop.innerHTML = `<section class="modal assignment-modal" role="dialog" aria-modal="true" aria-labelledby="assignment-modal-title">
+    <button class="modal-close" type="button" aria-label="Close dialog">×</button>
+    <div class="eyebrow">${resource.subjectCode} · ${resource.subjectName}</div>
+    <h2 id="assignment-modal-title">${resource.title}</h2>
+    <p class="assignment-modal-deadline">Due ${resource.dueAt}</p>
+    <form id="assignment-submit-form" data-resource-id="${resource.id}">
+      <label for="assignment-mode">Submission format</label>
+      <select id="assignment-mode" name="submissionMode">${modeOptions}</select>
+      <div id="assignment-submission-field"></div>
+      <button class="action-button assignment-submit-button" type="submit">Submit assignment</button>
+    </form>
+  </section>`;
+  document.body.appendChild(backdrop);
+  const close = () => {
+    backdrop.remove();
+    if (lastFocusedElement && typeof lastFocusedElement.focus === "function") lastFocusedElement.focus();
+  };
+  backdrop.querySelector(".modal-close").addEventListener("click", close);
+  backdrop.addEventListener("click", event => {
+    if (event.target === backdrop) close();
+  });
+  const form = backdrop.querySelector("#assignment-submit-form");
+  updateAssignmentSubmissionField(form, resource.allowedModes[0]);
+  form.addEventListener("change", event => {
+    if (event.target.name === "submissionMode") {
+      updateAssignmentSubmissionField(form, event.target.value);
+    }
+  });
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+
+    const mode = form.elements.submissionMode.value;
+    if (mode !== "link") {
+      const file = form.elements.submissionFile.files[0];
+      const extension = file.name.split(".").pop().toLowerCase();
+      const allowedExtensions = {
+        pdf: ["pdf"],
+        ppt: ["ppt", "pptx"],
+        image: ["png", "jpg", "jpeg"]
+      };
+      if (!allowedExtensions[mode].includes(extension)) {
+        form.elements.submissionFile.setCustomValidity("Choose a file matching the selected submission format.");
+        form.elements.submissionFile.reportValidity();
+        form.elements.submissionFile.setCustomValidity("");
+        return;
+      }
+    }
+
+    submittedAssignments.add(resource.id);
+    close();
+    renderResourcePage();
+    showToast("Assignment submission recorded in this demo.");
+  });
+  backdrop.querySelector(".modal-close").focus();
+}
+
+function renderResourcePage() {
+  document.getElementById("content").innerHTML = resourcePage();
+}
+
 function searchMarkup(query) {
   const escapedQuery = escapeHtml(query);
   const searchableItems = [
     ...announcements.map(item => ({ title: item.title, text: item.text, type: item.tag, kind: "Announcement" })),
     ...events.map(item => ({ title: item.title, text: item.detail, type: item.category, kind: "Event" })),
-    ...resources.map(item => ({ title: item.title, text: item.text, type: item.type, kind: "Resource" })),
+    ...resources.map(item => ({ title: item.title, text: `${item.subjectCode} ${item.subjectName} ${item.text} ${item.uploadedBy}`, type: item.type, kind: "Resource" })),
     ...lostItems.map(item => ({ title: item.title, text: item.text, type: item.type, kind: "Lost & found" })),
     ...clubs.map(item => ({ title: item.title, text: item.text, type: item.type, kind: "Club" }))
   ];
@@ -199,9 +458,14 @@ function renderPage(page, updateHistory = true) {
   if (activePage === "search") content.innerHTML = searchMarkup(document.getElementById("global-search").value.trim().toLowerCase());
   if (activePage === "announcements") content.innerHTML = listingPage("Announcements", "The latest news, notices and updates from across Northfield.", announcements, ["All", "Academics", "Campus life", "Opportunities"], "notice");
   if (activePage === "events") content.innerHTML = listingPage("Events", "Find your next thing. There’s always something happening here.", events.map(event => ({ ...event, text: event.detail, type: event.category, author: "Northfield Events" })), ["All", "Campus", "Workshop", "Arts", "Sports"], "event");
-  if (activePage === "resources") content.innerHTML = listingPage("Student resources", "Notes, guides and useful links shared by your campus community.", resources, ["All", "Study notes", "Guide", "Useful links"], "resource");
+  if (activePage === "resources") {
+    selectedResourceCourse = "All";
+    selectedResourceType = "All";
+    content.innerHTML = resourcePage();
+  }
   if (activePage === "lost-found") content.innerHTML = listingPage("Lost & found", "Lost something or found an item? Help it find its way home.", lostItems, ["All", "Lost", "Found"], "lost");
   if (activePage === "clubs") content.innerHTML = listingPage("Clubs & societies", "Find your people. Explore the groups that make Northfield yours.", clubs, ["All", "Arts", "Community", "Technology", "Design"], "club");
+  if (activePage === "profile") content.innerHTML = profilePage();
   if (activePage === "timetable") {
     const today = new Date();
     const monday = new Date(today);
@@ -258,6 +522,11 @@ document.addEventListener("click", event => {
   }
   const toastButton = event.target.closest("[data-toast]");
   if (toastButton) return showToast(toastButton.dataset.toast);
+  const resourceTypeButton = event.target.closest("[data-resource-type]");
+  if (resourceTypeButton) {
+    selectedResourceType = resourceTypeButton.dataset.resourceType;
+    return renderResourcePage();
+  }
   const filterButton = event.target.closest("[data-filter]");
   if (filterButton) {
     activeFilter = filterButton.dataset.filter;
@@ -300,9 +569,25 @@ document.addEventListener("click", event => {
       action.disabled = true;
       return showToast(`You’re now a member of ${title}.`);
     }
+    if (action.dataset.action === "open-resource") {
+      const resource = resources.find(item => item.id === action.dataset.resourceId);
+      if (!resource) return;
+      return showModal(resource.title, `${resource.subjectCode} · ${resource.subjectName}. Uploaded by ${resource.uploadedBy} on ${resource.uploadedAt}. This is a front-end preview; the actual file is not connected.`, "Close preview");
+    }
+    if (action.dataset.action === "submit-assignment") {
+      const resource = resources.find(item => item.id === action.dataset.resourceId);
+      if (resource) return openAssignmentSubmission(resource);
+    }
     if (action.dataset.action === "resource") return showModal(title, "This resource is available to Northfield students. Sign in with your campus account to access the full document.", "Continue to resource");
     if (action.dataset.action === "contact") return showModal(title, "Contact the Student Union front desk to arrange a pickup or share more details about this item.", "Got it");
     if (action.dataset.action === "report") return showModal("Report a lost or found item", "Visit the Student Union front desk to submit a report. Include when and where you lost or found the item so we can help reunite it with its owner.", "Got it");
+  }
+});
+
+document.addEventListener("change", event => {
+  if (event.target.id === "resource-subject") {
+    selectedResourceCourse = event.target.value;
+    renderResourcePage();
   }
 });
 
@@ -480,10 +765,25 @@ profileOptions.addEventListener("click", event => {
     loginError.textContent = "";
     loginEmail.focus();
   } else if (action.dataset.profileAction === "profile") {
-    showToast("Profile settings are coming soon.");
+    renderPage("profile");
   } else {
     showToast("Account settings are coming soon.");
   }
+});
+
+document.addEventListener("submit", event => {
+  if (event.target.id !== "profile-form") return;
+  event.preventDefault();
+  const formData = new FormData(event.target);
+  const profile = Object.fromEntries(formData.entries());
+  try {
+    localStorage.setItem("campusconnect.profile", JSON.stringify(profile));
+  } catch {
+    showToast("Profile could not be saved in this browser.");
+    return;
+  }
+  showToast("Profile saved successfully.");
+  renderPage("profile", false);
 });
 
 document.addEventListener("click", () => {
