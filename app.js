@@ -132,6 +132,47 @@ const clubs = [
   { title: "Code & Coffee", text: "Build side projects, learn from one another and meet your next hackathon teammates.", type: "Technology · 173 members", icon: "</>", tone: "orange" }
 ];
 
+const placementJobs = [
+  {
+    id: "infosys-software-engineer",
+    company: "Infosys",
+    title: "Graduate Software Engineer",
+    location: "Bengaluru · Hybrid",
+    package: "6.5 LPA",
+    employment: "Full-time",
+    deadline: "15 Dec 2026",
+    eligibility: ["B.E. in CSE, ISE, or IT", "Minimum 7.5 CGPA", "No active backlogs"],
+    skills: ["Java", "Data structures", "Problem solving"],
+    features: ["Structured graduate training", "Health insurance", "Learning allowance"]
+  },
+  {
+    id: "tcs-data-analyst",
+    company: "Tata Consultancy Services",
+    title: "Associate Data Analyst",
+    location: "Bengaluru · On-site",
+    package: "5.2 LPA",
+    employment: "Full-time",
+    deadline: "20 Dec 2026",
+    eligibility: ["B.E. in CSE, ISE, or AI & DS", "Minimum 7.0 CGPA", "No active backlogs"],
+    skills: ["SQL", "Python basics", "Analytical thinking"],
+    features: ["Mentorship program", "Certification support", "Flexible benefits"]
+  },
+  {
+    id: "designco-ux-intern",
+    company: "DesignCo",
+    title: "UI/UX Design Intern",
+    location: "Bengaluru · Hybrid",
+    package: "₹25,000 / month",
+    employment: "6-month internship",
+    deadline: "22 Dec 2026",
+    eligibility: ["B.E. in any branch", "Minimum 6.5 CGPA", "Portfolio required"],
+    skills: ["Figma", "Interaction design", "Prototyping"],
+    features: ["Live product projects", "Portfolio review", "Pre-placement offer opportunity"]
+  }
+];
+
+const appliedPlacements = readStoredSet("campusconnect.appliedPlacements");
+
 const pageNames = {
   dashboard: "Overview",
   announcements: "Announcements",
@@ -140,6 +181,7 @@ const pageNames = {
   "lost-found": "Lost & found",
   resources: "Resources",
   clubs: "Clubs & societies",
+  placements: "Placements",
   profile: "Profile",
   search: "Search"
 };
@@ -423,7 +465,8 @@ function searchMarkup(query) {
     ...events.map(item => ({ title: item.title, text: item.detail, type: item.category, kind: "Event" })),
     ...resources.map(item => ({ title: item.title, text: `${item.subjectCode} ${item.subjectName} ${item.text} ${item.uploadedBy}`, type: item.type, kind: "Resource" })),
     ...lostItems.map(item => ({ title: item.title, text: item.text, type: item.type, kind: "Lost & found" })),
-    ...clubs.map(item => ({ title: item.title, text: item.text, type: item.type, kind: "Club" }))
+    ...clubs.map(item => ({ title: item.title, text: item.text, type: item.type, kind: "Club" })),
+    ...placementJobs.map(item => ({ title: `${item.company} ${item.title}`, text: `${item.location} ${item.eligibility.join(" ")} ${item.skills.join(" ")}`, type: "Placement", kind: "Placement" }))
   ];
   const matches = searchableItems.filter(item => `${item.title} ${item.text} ${item.type}`.toLowerCase().includes(query));
   const cards = matches.map(item => `<article class="listing-card searchable"><span class="tag">${item.kind}</span><h3 style="margin-top:10px">${item.title}</h3><p>${item.text}</p><div class="listing-meta"><span>${item.type}</span></div></article>`).join("");
@@ -433,6 +476,26 @@ function searchMarkup(query) {
 function timetableMarkup(dayName) {
   const items = scheduleByDay[dayName] || scheduleByDay.Monday;
   return items.map(item => `<div class="schedule-item"><time class="schedule-time">${item.time}</time><span class="schedule-color ${item.tone === "purple" ? "" : item.tone}" ${item.tone === "purple" ? 'style="background:#c295db"' : ""}></span><div class="schedule-info"><strong>${item.title}</strong><small>${item.room}</small></div></div>`).join("");
+}
+
+function placementCardMarkup(job) {
+  const applied = appliedPlacements.has(job.id);
+  return `<article class="placement-card">
+    <div class="placement-card-heading"><div><span class="placement-company">${job.company}</span><h2>${job.title}</h2></div><span class="placement-employment">${job.employment}</span></div>
+    <div class="placement-summary"><span>⌖ ${job.location}</span><strong>${job.package}</strong></div>
+    <div class="placement-section"><h3>Eligibility criteria</h3><ul>${job.eligibility.map(item => `<li>${item}</li>`).join("")}</ul></div>
+    <div class="placement-section"><h3>Skills to highlight</h3><div class="placement-tags">${job.skills.map(skill => `<span>${skill}</span>`).join("")}</div></div>
+    <div class="placement-section"><h3>Role features</h3><div class="placement-features">${job.features.map(feature => `<span>✓ ${feature}</span>`).join("")}</div></div>
+    <div class="placement-card-footer"><span class="placement-deadline">Apply by ${job.deadline}</span><button class="action-button placement-apply-button ${applied ? "applied" : ""}" type="button" data-action="apply-placement" data-job-id="${job.id}" ${applied ? "disabled" : ""}>${applied ? "Successfully applied ✓" : "Apply now"}</button></div>
+  </article>`;
+}
+
+function placementsPage() {
+  const appliedCount = placementJobs.filter(job => appliedPlacements.has(job.id)).length;
+  return `<div class="section-heading placement-page-heading"><div><div class="eyebrow">CAREER OPPORTUNITIES</div><h1>Placements</h1><p>Explore current openings, review eligibility, and apply for roles that fit your goals.</p></div><span class="placement-open-count">${placementJobs.length - appliedCount} open roles</span></div>
+    <section class="placement-banner"><div class="placement-banner-icon">✧</div><div><strong>Your next opportunity starts here</strong><p>Check each role's criteria and application deadline before applying. Your applications are saved in this browser.</p></div><span class="placement-applied-count">${appliedCount} applied</span></section>
+    <div class="placement-grid">${placementJobs.map(placementCardMarkup).join("")}</div>
+    <p class="placement-demo-note">Demo listings for the student portal. Applications are not sent to employers.</p>`;
 }
 
 function renderPage(page, updateHistory = true) {
@@ -460,6 +523,7 @@ function renderPage(page, updateHistory = true) {
   }
   if (activePage === "lost-found") content.innerHTML = listingPage("Lost & found", "Lost something or found an item? Help it find its way home.", lostItems, ["All", "Lost", "Found"], "lost");
   if (activePage === "clubs") content.innerHTML = listingPage("Clubs & societies", "Find your people. Explore the groups that make Northfield yours.", clubs, ["All", "Arts", "Community", "Technology", "Design"], "club");
+  if (activePage === "placements") content.innerHTML = placementsPage();
   if (activePage === "profile") content.innerHTML = profilePage();
   if (activePage === "timetable") {
     const today = new Date();
@@ -572,6 +636,19 @@ document.addEventListener("click", event => {
     if (action.dataset.action === "submit-assignment") {
       const resource = resources.find(item => item.id === action.dataset.resourceId);
       if (resource) return openAssignmentSubmission(resource);
+    }
+    if (action.dataset.action === "apply-placement") {
+      const job = placementJobs.find(item => item.id === action.dataset.jobId);
+      if (!job || appliedPlacements.has(job.id)) return;
+      appliedPlacements.add(job.id);
+      writeStoredSet("campusconnect.appliedPlacements", appliedPlacements);
+      action.textContent = "Successfully applied ✓";
+      action.classList.add("applied");
+      action.disabled = true;
+      const appliedCount = placementJobs.filter(item => appliedPlacements.has(item.id)).length;
+      document.querySelector(".placement-applied-count").textContent = `${appliedCount} applied`;
+      document.querySelector(".placement-open-count").textContent = `${placementJobs.length - appliedCount} open roles`;
+      return showToast(`Successfully applied for ${job.title}.`);
     }
     if (action.dataset.action === "resource") return showModal(title, "This resource is available to Northfield students. Sign in with your campus account to access the full document.", "Continue to resource");
     if (action.dataset.action === "contact") return showModal(title, "Contact the Student Union front desk to arrange a pickup or share more details about this item.", "Got it");
