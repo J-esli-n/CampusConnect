@@ -5,6 +5,7 @@ const APP_FILES = [
   "styles.css",
   "app.js",
   "manifest.webmanifest",
+  "assests/image.png",
   "assets/campusconnect-icon.svg",
   "assets/campusconnect-icon-192.png",
   "assets/campusconnect-icon-512.png",
