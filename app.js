@@ -22,12 +22,6 @@ const events = [
   };
 });
 
-const schedule = [
-  { time: "09:00", title: "Human Computer Interaction", room: "Tech Building · Room 204", tone: "" },
-  { time: "11:00", title: "Database Systems", room: "West Hall · Room 118", tone: "mint" },
-  { time: "14:00", title: "Software Engineering", room: "Tech Building · Room 310", tone: "gold" }
-];
-
 const scheduleByDay = {
   Monday: [
     { time: "09:00", title: "Human Computer Interaction", room: "Tech Building · Room 204", tone: "" },
@@ -254,18 +248,19 @@ function dashboard() {
   const today = new Date();
   const date = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const greeting = today.getHours() < 12 ? "Good morning" : today.getHours() < 18 ? "Good afternoon" : "Good evening";
+  const todaySchedule = scheduleByDay.Monday;
   return `<div class="welcome-row"><div><div class="eyebrow">YOUR CAMPUS AT A GLANCE</div><h1>${greeting}, Jeslin <span>✦</span></h1><p>Here’s what’s happening around your campus today.</p></div><div class="date-pill"><span>▦</span>${date}</div></div>
     <section class="hero"><div class="hero-copy"><span class="hero-kicker">Your campus, in sync</span><h2>Make this semester count.</h2><p>Discover what’s happening, find your people, and stay in the loop.</p><button class="primary-light" data-page="events">Explore campus events <span>→</span></button></div><div class="hero-art" aria-hidden="true"><span class="art-spark">✦</span><div class="art-card back"><span class="sun">✦</span><small>YOUR CAMPUS</small></div><div class="art-card front"><span class="sun">✳</span><small>FIND YOUR NEXT</small></div></div></section>
-    <section class="campus-brief"><div class="brief-icon">✦</div><div class="brief-copy"><div class="brief-title">Your campus, in sync <span class="beta-tag">TODAY</span></div><p>${announcements.length} fresh updates, ${events.length} upcoming events, and everything you need for a great day — all in one place.</p><div class="brief-pills"><span>✓ &nbsp; All caught up</span><span>◷ &nbsp; ${schedule.length} classes today</span></div></div><button class="brief-link" data-page="announcements">Explore updates <span>→</span></button></section>
+    <section class="campus-brief"><div class="brief-icon">✦</div><div class="brief-copy"><div class="brief-title">Your campus, in sync <span class="beta-tag">TODAY</span></div><p>${announcements.length} fresh updates, ${events.length} upcoming events, and everything you need for a great day — all in one place.</p><div class="brief-pills"><span>✓ &nbsp; All caught up</span><span>◷ &nbsp; ${todaySchedule.length} classes today</span></div></div><button class="brief-link" data-page="announcements">Explore updates <span>→</span></button></section>
     <section class="metrics-grid" aria-label="Campus overview">
       <article class="metric-card"><span class="metric-icon metric-purple">▤</span><span class="metric-label">Campus updates</span><strong>${announcements.length}</strong><small>Notices to explore</small></article>
       <article class="metric-card"><span class="metric-icon metric-orange">▦</span><span class="metric-label">Upcoming events</span><strong>${events.length}</strong><small>Find your next thing</small></article>
-      <article class="metric-card"><span class="metric-icon metric-green">◷</span><span class="metric-label">Classes today</span><strong>${schedule.length}</strong><small>Next class at ${schedule[0].time}</small></article>
+      <article class="metric-card"><span class="metric-icon metric-green">◷</span><span class="metric-label">Classes today</span><strong>${todaySchedule.length}</strong><small>Next class at ${todaySchedule.length ? todaySchedule[0].time : "—"}</small></article>
       <article class="metric-card"><span class="metric-icon metric-blue">♧</span><span class="metric-label">Student clubs</span><strong>${clubs.length}</strong><small>Find your community</small></article>
     </section>
     <div class="dashboard-grid"><div class="left-stack"><section class="panel"><div class="panel-heading"><div><h3>Latest announcements</h3><p>Important updates from around campus</p></div><button class="text-link" data-page="announcements">View all →</button></div><div class="notice-list">${announcements.slice(0,3).map(announcementMarkup).join("")}</div></section>
       <section class="panel"><div class="panel-heading"><div><h3>Coming up on campus</h3><p>Save a spot at something you’ll love</p></div><button class="text-link" data-page="events">All events →</button></div>${events.slice(0,3).map(item => eventMarkup(item, false)).join("")}</section></div>
-      <div class="right-stack">      <section class="panel"><div class="panel-heading"><div><h3>Your day</h3><p>${today.toLocaleDateString("en-US", { weekday: "long" })} · 3 classes</p></div><button class="text-link" data-page="timetable">Full week →</button></div><div class="schedule-list">${schedule.map(item => `<div class="schedule-item"><time class="schedule-time">${item.time}</time><span class="schedule-color ${item.tone}"></span><div class="schedule-info"><strong>${item.title}</strong><small>${item.room}</small></div></div>`).join("")}</div></section>
+      <div class="right-stack">      <section class="panel"><div class="panel-heading"><div><h3>Your day</h3><p>${today.toLocaleDateString("en-US", { weekday: "long" })} · ${todaySchedule.length} classes</p></div><button class="text-link" data-page="timetable">Full week →</button></div><div class="schedule-list">${todaySchedule.map(item => `<div class="schedule-item"><time class="schedule-time">${item.time}</time><span class="schedule-color ${item.tone}"></span><div class="schedule-info"><strong>${item.title}</strong><small>${item.room}</small></div></div>`).join("")}</div></section>
       <section class="panel"><div class="panel-heading"><div><h3>Quick links</h3><p>Your everyday essentials</p></div></div><div class="quick-links"><button class="filter-button" data-page="resources">▣ &nbsp; Course resources</button> <button class="filter-button" data-page="lost-found">⌕ &nbsp; Lost &amp; found</button> <button class="filter-button" data-page="clubs">♧ &nbsp; Find a club</button></div></section></div></div>`;
 }
 
@@ -677,6 +672,7 @@ loginForm.addEventListener("submit", event => {
 
   loginError.textContent = "";
   showCampusPortal();
+  showToast("Logged in successfully.");
 });
 
 const installAppButton = document.getElementById("install-app");
