@@ -1,4 +1,4 @@
-# CampusConnect
+# CampusConnect https://j-esli-n.github.io/CampusConnect/
 
 CampusConnect is a responsive campus portal for students. It presents announcements, campus events, class schedules, student resources, lost-and-found listings, and campus clubs in one modern web interface.
 
