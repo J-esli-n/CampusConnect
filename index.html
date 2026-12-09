@@ -36,7 +36,17 @@
           <label for="login-password">Password</label>
           <div class="password-field">
             <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
-            <button class="password-toggle" id="password-toggle" type="button" aria-controls="login-password" aria-label="Show password" aria-pressed="false">Show</button>
+            <button class="password-toggle" id="password-toggle" type="button" aria-controls="login-password" aria-label="Show password" aria-pressed="false">
+              <svg class="password-eye-open" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <svg class="password-eye-off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+                <path d="m3 3 18 18" />
+              </svg>
+            </button>
           </div>
           <p class="login-error" id="login-error" role="alert" aria-live="polite"></p>
           <button class="login-submit" type="submit">Sign in <span>→</span></button>

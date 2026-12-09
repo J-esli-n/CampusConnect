@@ -239,10 +239,80 @@ function getProfile() {
   }
 }
 
+function getResumeMetadata() {
+  try {
+    return JSON.parse(localStorage.getItem("campusconnect.resume") || "null");
+  } catch {
+    return null;
+  }
+}
+
+function openResumeDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("CampusConnectResume", 1);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains("files")) database.createObjectStore("files");
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveResumeFile(file) {
+  const database = await openResumeDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction("files", "readwrite");
+    transaction.objectStore("files").put(file, "resume");
+    transaction.oncomplete = () => {
+      database.close();
+      resolve();
+    };
+    transaction.onerror = () => {
+      database.close();
+      reject(transaction.error);
+    };
+  });
+}
+
+async function getResumeFile() {
+  const database = await openResumeDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction("files", "readonly");
+    const request = transaction.objectStore("files").get("resume");
+    request.onsuccess = () => {
+      database.close();
+      resolve(request.result || null);
+    };
+    request.onerror = () => {
+      database.close();
+      reject(request.error);
+    };
+  });
+}
+
+async function deleteResumeFile() {
+  const database = await openResumeDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction("files", "readwrite");
+    transaction.objectStore("files").delete("resume");
+    transaction.oncomplete = () => {
+      database.close();
+      resolve();
+    };
+    transaction.onerror = () => {
+      database.close();
+      reject(transaction.error);
+    };
+  });
+}
+
 function profilePage() {
   const profile = getProfile();
+  const resume = getResumeMetadata();
   const field = (label, name, type = "text", placeholder = "") =>
     `<label class="profile-field"><span>${label}</span><input type="${type}" name="${name}" value="${escapeHtml(profile[name] || "")}" placeholder="${placeholder}" /></label>`;
+  const resumeSize = resume ? `${Math.max(1, Math.round(resume.size / 1024))} KB` : "";
 
   return `<div class="section-heading profile-heading"><div><div class="eyebrow">STUDENT INFORMATION</div><h1>Your profile</h1><p>Manage your personal and academic details.</p></div></div>
     <form class="profile-layout" id="profile-form">
@@ -271,6 +341,17 @@ function profilePage() {
             ${field("Physics (P)", "physics", "number", "0")}
             ${field("Chemistry (C)", "chemistry", "number", "0")}
             ${field("Mathematics (M)", "mathematics", "number", "0")}
+          </div>
+        </section>
+        <section class="panel profile-panel resume-panel">
+          <div class="panel-heading"><div><h3>Resume</h3><p>Upload a PDF or Word document</p></div></div>
+          <label class="resume-upload" for="resume-file">
+            <input id="resume-file" name="resume" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+            <span class="resume-upload-icon">⇧</span>
+            <span><strong>Choose resume</strong><small>PDF, DOC or DOCX · Maximum 5 MB</small></span>
+          </label>
+          <div class="resume-current" id="resume-current">
+            ${resume ? `<span class="resume-document-icon">▤</span><span class="resume-document-info"><strong>${escapeHtml(resume.name)}</strong><small>${escapeHtml(resumeSize)} · Uploaded ${escapeHtml(resume.updatedAt)}</small></span><button class="resume-action" type="button" data-action="download-resume">Download</button><button class="resume-remove" type="button" data-action="remove-resume" aria-label="Remove resume">×</button>` : `<p class="resume-empty">No resume uploaded yet.</p>`}
           </div>
         </section>
         <div class="profile-actions"><button class="action-button" type="reset">Cancel</button><button class="primary-profile-save" type="submit">Save profile</button></div>
@@ -610,6 +691,32 @@ document.addEventListener("click", event => {
   const action = event.target.closest("[data-action]");
   if (action) {
     const title = action.dataset.title || "your item";
+    if (action.dataset.action === "download-resume") {
+      getResumeFile()
+        .then(file => {
+          if (!file) return showToast("Resume file is no longer available.");
+          const url = URL.createObjectURL(file);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = getResumeMetadata()?.name || "resume";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        })
+        .catch(() => showToast("The resume could not be downloaded."));
+      return;
+    }
+    if (action.dataset.action === "remove-resume") {
+      deleteResumeFile()
+        .then(() => {
+          localStorage.removeItem("campusconnect.resume");
+          renderPage("profile", false);
+          showToast("Resume removed.");
+        })
+        .catch(() => showToast("The resume could not be removed."));
+      return;
+    }
     if (action.dataset.action === "event") {
       if (joinedEvents.has(title)) return;
       return showModal(`Join ${title}?`, "Add this event to your campus plans. You can always change your mind later.", "Add to my events", () => {
@@ -661,9 +768,47 @@ document.addEventListener("change", event => {
     selectedResourceCourse = event.target.value;
     renderResourcePage();
   }
+  if (event.target.id === "resume-file") {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const allowedExtensions = /\.(pdf|doc|docx)$/i;
+    if (!allowedExtensions.test(file.name)) {
+      showToast("Please upload a PDF, DOC or DOCX file.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("Resume must be smaller than 5 MB.");
+      event.target.value = "";
+      return;
+    }
+    saveResumeFile(file)
+      .then(() => {
+        localStorage.setItem("campusconnect.resume", JSON.stringify({
+          name: file.name,
+          type: file.type,
+          size: file.size,
+          updatedAt: new Date().toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" })
+        }));
+        renderPage("profile", false);
+        showToast("Resume uploaded successfully.");
+      })
+      .catch(error => {
+        console.error("Resume could not be saved.", error);
+        showToast("Resume could not be uploaded.");
+      });
+  }
 });
 
-document.getElementById("global-search").addEventListener("input", event => {
+const searchBox = document.querySelector(".search-box");
+const globalSearch = document.getElementById("global-search");
+
+function setSearchExpanded(expanded) {
+  searchBox.classList.toggle("expanded", expanded);
+  if (!expanded) globalSearch.blur();
+}
+
+globalSearch.addEventListener("input", event => {
   const query = event.target.value.trim().toLowerCase();
   if (query) {
     renderPage("search", false);
@@ -671,6 +816,9 @@ document.getElementById("global-search").addEventListener("input", event => {
   } else if (activePage === "search") {
     renderPage("dashboard", false);
     if (window.location.hash !== "#dashboard") history.replaceState(null, "", "#dashboard");
+  }
+  if (!event.target.value.trim() && window.matchMedia("(max-width: 760px)").matches) {
+    setSearchExpanded(false);
   }
 });
 
@@ -688,22 +836,28 @@ function setMobileMenu(open) {
 mobileMenu.addEventListener("click", () => setMobileMenu(!sidebar.classList.contains("open")));
 sidebarBackdrop.addEventListener("click", () => setMobileMenu(false));
 
-document.querySelector(".search-box").addEventListener("click", () => {
+searchBox.addEventListener("click", () => {
   if (window.matchMedia("(max-width: 760px)").matches) {
-    document.querySelector(".search-box").classList.add("expanded");
-    document.getElementById("global-search").focus();
+    setSearchExpanded(true);
+    globalSearch.focus();
+  }
+});
+
+document.addEventListener("click", event => {
+  if (searchBox.classList.contains("expanded") && !searchBox.contains(event.target)) {
+    setSearchExpanded(false);
   }
 });
 
 document.addEventListener("keydown", event => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
-    document.querySelector(".search-box").classList.add("expanded");
-    document.getElementById("global-search").focus();
+    setSearchExpanded(true);
+    globalSearch.focus();
   }
   if (event.key === "Escape") {
     setMobileMenu(false);
-    document.querySelector(".search-box").classList.remove("expanded");
+    setSearchExpanded(false);
     if (typeof campusSwitcher !== "undefined") {
       setDropdownOpen(campusSwitcher, campusOptions, false);
       setDropdownOpen(profileTrigger, profileOptions, false);
@@ -729,7 +883,6 @@ const loginError = document.getElementById("login-error");
 passwordToggle.addEventListener("click", () => {
   const isVisible = loginPassword.type === "text";
   loginPassword.type = isVisible ? "password" : "text";
-  passwordToggle.textContent = isVisible ? "Show" : "Hide";
   passwordToggle.setAttribute("aria-label", `${isVisible ? "Show" : "Hide"} password`);
   passwordToggle.setAttribute("aria-pressed", String(!isVisible));
 });

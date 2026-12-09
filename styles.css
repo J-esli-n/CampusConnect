@@ -30,7 +30,10 @@ button { cursor: pointer; }
 #login-form input.invalid { border-color: #db7c76; box-shadow: 0 0 0 3px #fff0ef; }
 .password-field { position: relative; min-width: 0; }
 .password-field #login-password { padding-right: 68px; }
-.password-toggle { position: absolute; top: 50%; right: 6px; min-width: 54px; min-height: 38px; transform: translateY(-50%); border: 0; border-radius: 6px; color: #5268e8; background: transparent; font-size: 12px; font-weight: 700; }
+.password-toggle { position: absolute; top: 50%; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; transform: translateY(-50%); border: 0; border-radius: 6px; padding: 0; color: #5268e8; background: transparent; }
+.password-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.password-toggle .password-eye-off,.password-toggle[aria-pressed="true"] .password-eye-open { display: none; }
+.password-toggle[aria-pressed="true"] .password-eye-off { display: block; }
 .password-toggle:hover { background: #f2f4ff; }
 .password-toggle:focus-visible { outline: 2px solid #8e9bf1; outline-offset: 1px; }
 .login-error { min-height: 18px; margin: 8px 0 4px; color: #c65e58; font-size: 11px; }
@@ -58,7 +61,7 @@ button { cursor: pointer; }
 }
 .app-shell { min-height: 100vh; display: flex; }
 .app-shell[hidden] { display: none; }
-.sidebar { width: 258px; position: fixed; inset: 0 auto 0 0; z-index: 5; padding: 27px 17px 18px; background: #fff; border-right: 1px solid #eef0f4; display: flex; flex-direction: column; }
+.sidebar { width: 258px; position: fixed; inset: 0 auto 0 0; z-index: 5; padding: 27px 17px 18px; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fff; border-right: 1px solid #eef0f4; display: flex; flex-direction: column; }
 .sidebar-backdrop { display: none; position: fixed; z-index: 4; inset: 0; border: 0; background: #17203566; }
 .brand { display: flex; gap: 10px; align-items: center; padding: 0 10px; color: #232b3e; font: 800 18px Manrope,sans-serif; text-decoration: none; letter-spacing: -.7px; }
 .brand-light { font-weight: 500; color: #788093; }
@@ -261,6 +264,8 @@ h1 { margin: 7px 0 6px; color: #222b3d; font: 800 30px Manrope,sans-serif; lette
   .right-stack { grid-template-columns: 1fr 1fr; }
   .full-width { grid-column: auto; }
   .listing-grid { grid-template-columns: 1fr; }
+  .filter-row { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+  .filter-row .filter-button { flex: 0 0 auto; white-space: nowrap; }
 }
 @media (max-width: 460px) {
   .search-box.expanded { width: 120px; }
@@ -413,6 +418,23 @@ h1 { color: #171d2d; font-size: 27px; }
 .profile-field input:focus,.profile-field textarea:focus { border-color: #9189ee; box-shadow: 0 0 0 3px #efedff; }
 .profile-address { margin-top: 12px; }
 .marks-fields { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.resume-upload { min-height: 76px; display: flex; align-items: center; gap: 11px; border: 1px dashed #cfd4ef; border-radius: 9px; padding: 12px; color: #626b7d; background: #fafaff; cursor: pointer; }
+.resume-upload:hover { border-color: #9189ee; background: #f7f6ff; }
+.resume-upload input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.resume-upload-icon { width: 42px; height: 42px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 8px; color: #fff; background: #6658df; font-size: 19px; }
+.resume-upload strong,.resume-upload small { display: block; }
+.resume-upload strong { margin-bottom: 4px; color: #465064; font-size: 12px; }
+.resume-upload small { color: #969dab; font-size: 9px; }
+.resume-current { min-height: 44px; display: flex; align-items: center; gap: 9px; margin-top: 10px; }
+.resume-document-icon { width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 7px; color: #d27169; background: #fff0ed; }
+.resume-document-info { min-width: 0; flex: 1; }
+.resume-document-info strong,.resume-document-info small { display: block; }
+.resume-document-info strong { overflow: hidden; color: #414a5b; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.resume-document-info small { margin-top: 3px; color: #969dab; font-size: 9px; }
+.resume-action { border: 1px solid #e5e7f5; border-radius: 6px; padding: 7px 9px; color: #596bdc; background: #f7f7ff; font-size: 10px; font-weight: 700; }
+.resume-remove { width: 28px; height: 28px; border: 0; border-radius: 50%; color: #a0a5b2; background: transparent; font-size: 17px; }
+.resume-remove:hover { color: #c65e58; background: #fff1ef; }
+.resume-empty { margin: 0; color: #969dab; font-size: 10px; }
 .profile-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .primary-profile-save { min-height: 38px; border: 0; border-radius: 7px; padding: 0 15px; color: #fff; background: #5145df; font-size: 11px; font-weight: 700; }
 .primary-profile-save:hover { background: #463bd1; }

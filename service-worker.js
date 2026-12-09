@@ -1,4 +1,4 @@
-const CACHE_NAME = "campusconnect-shell-v3";
+const CACHE_NAME = "campusconnect-shell-v4";
 const APP_FILES = [
   "./",
   "index.html",
