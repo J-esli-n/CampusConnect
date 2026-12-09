@@ -34,7 +34,10 @@
           <label for="login-email">Email address</label>
           <input id="login-email" name="email" type="email" autocomplete="email" placeholder="Enter your email" required />
           <label for="login-password">Password</label>
-          <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+          <div class="password-field">
+            <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+            <button class="password-toggle" id="password-toggle" type="button" aria-controls="login-password" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
           <p class="login-error" id="login-error" role="alert" aria-live="polite"></p>
           <button class="login-submit" type="submit">Sign in <span>→</span></button>
         </form>

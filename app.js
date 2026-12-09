@@ -723,7 +723,16 @@ const appShell = document.getElementById("app-shell");
 const loginForm = document.getElementById("login-form");
 const loginEmail = document.getElementById("login-email");
 const loginPassword = document.getElementById("login-password");
+const passwordToggle = document.getElementById("password-toggle");
 const loginError = document.getElementById("login-error");
+
+passwordToggle.addEventListener("click", () => {
+  const isVisible = loginPassword.type === "text";
+  loginPassword.type = isVisible ? "password" : "text";
+  passwordToggle.textContent = isVisible ? "Show" : "Hide";
+  passwordToggle.setAttribute("aria-label", `${isVisible ? "Show" : "Hide"} password`);
+  passwordToggle.setAttribute("aria-pressed", String(!isVisible));
+});
 
 function showCampusPortal() {
   loginPage.classList.add("hidden");
