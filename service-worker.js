@@ -1,4 +1,4 @@
-const CACHE_NAME = "campusconnect-shell-v1";
+const CACHE_NAME = "campusconnect-shell-v3";
 const APP_FILES = [
   "./",
   "index.html",
@@ -16,7 +16,7 @@ self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
       const files = APP_FILES.map(file => new URL(file, self.registration.scope).href);
-      return cache.addAll(files);
+      return cache.addAll(files.map(file => new Request(file, { cache: "reload" })));
     })
   );
   self.skipWaiting();

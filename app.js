@@ -22,12 +22,6 @@ const events = [
   };
 });
 
-const schedule = [
-  { time: "09:00", title: "Human Computer Interaction", room: "Tech Building · Room 204", tone: "" },
-  { time: "11:00", title: "Database Systems", room: "West Hall · Room 118", tone: "mint" },
-  { time: "14:00", title: "Software Engineering", room: "Tech Building · Room 310", tone: "gold" }
-];
-
 const scheduleByDay = {
   Monday: [
     { time: "09:00", title: "Human Computer Interaction", room: "Tech Building · Room 204", tone: "" },
@@ -138,6 +132,47 @@ const clubs = [
   { title: "Code & Coffee", text: "Build side projects, learn from one another and meet your next hackathon teammates.", type: "Technology · 173 members", icon: "</>", tone: "orange" }
 ];
 
+const placementJobs = [
+  {
+    id: "infosys-software-engineer",
+    company: "Infosys",
+    title: "Graduate Software Engineer",
+    location: "Bengaluru · Hybrid",
+    package: "6.5 LPA",
+    employment: "Full-time",
+    deadline: "15 Dec 2026",
+    eligibility: ["B.E. in CSE, ISE, or IT", "Minimum 7.5 CGPA", "No active backlogs"],
+    skills: ["Java", "Data structures", "Problem solving"],
+    features: ["Structured graduate training", "Health insurance", "Learning allowance"]
+  },
+  {
+    id: "tcs-data-analyst",
+    company: "Tata Consultancy Services",
+    title: "Associate Data Analyst",
+    location: "Bengaluru · On-site",
+    package: "5.2 LPA",
+    employment: "Full-time",
+    deadline: "20 Dec 2026",
+    eligibility: ["B.E. in CSE, ISE, or AI & DS", "Minimum 7.0 CGPA", "No active backlogs"],
+    skills: ["SQL", "Python basics", "Analytical thinking"],
+    features: ["Mentorship program", "Certification support", "Flexible benefits"]
+  },
+  {
+    id: "designco-ux-intern",
+    company: "DesignCo",
+    title: "UI/UX Design Intern",
+    location: "Bengaluru · Hybrid",
+    package: "₹25,000 / month",
+    employment: "6-month internship",
+    deadline: "22 Dec 2026",
+    eligibility: ["B.E. in any branch", "Minimum 6.5 CGPA", "Portfolio required"],
+    skills: ["Figma", "Interaction design", "Prototyping"],
+    features: ["Live product projects", "Portfolio review", "Pre-placement offer opportunity"]
+  }
+];
+
+const appliedPlacements = readStoredSet("campusconnect.appliedPlacements");
+
 const pageNames = {
   dashboard: "Overview",
   announcements: "Announcements",
@@ -146,6 +181,7 @@ const pageNames = {
   "lost-found": "Lost & found",
   resources: "Resources",
   clubs: "Clubs & societies",
+  placements: "Placements",
   profile: "Profile",
   search: "Search"
 };
@@ -254,18 +290,19 @@ function dashboard() {
   const today = new Date();
   const date = today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const greeting = today.getHours() < 12 ? "Good morning" : today.getHours() < 18 ? "Good afternoon" : "Good evening";
+  const todaySchedule = scheduleByDay.Monday;
   return `<div class="welcome-row"><div><div class="eyebrow">YOUR CAMPUS AT A GLANCE</div><h1>${greeting}, Jeslin <span>✦</span></h1><p>Here’s what’s happening around your campus today.</p></div><div class="date-pill"><span>▦</span>${date}</div></div>
     <section class="hero"><div class="hero-copy"><span class="hero-kicker">Your campus, in sync</span><h2>Make this semester count.</h2><p>Discover what’s happening, find your people, and stay in the loop.</p><button class="primary-light" data-page="events">Explore campus events <span>→</span></button></div><div class="hero-art" aria-hidden="true"><span class="art-spark">✦</span><div class="art-card back"><span class="sun">✦</span><small>YOUR CAMPUS</small></div><div class="art-card front"><span class="sun">✳</span><small>FIND YOUR NEXT</small></div></div></section>
-    <section class="campus-brief"><div class="brief-icon">✦</div><div class="brief-copy"><div class="brief-title">Your campus, in sync <span class="beta-tag">TODAY</span></div><p>${announcements.length} fresh updates, ${events.length} upcoming events, and everything you need for a great day — all in one place.</p><div class="brief-pills"><span>✓ &nbsp; All caught up</span><span>◷ &nbsp; ${schedule.length} classes today</span></div></div><button class="brief-link" data-page="announcements">Explore updates <span>→</span></button></section>
+    <section class="campus-brief"><div class="brief-icon">✦</div><div class="brief-copy"><div class="brief-title">Your campus, in sync <span class="beta-tag">TODAY</span></div><p>${announcements.length} fresh updates, ${events.length} upcoming events, and everything you need for a great day — all in one place.</p><div class="brief-pills"><span>✓ &nbsp; All caught up</span><span>◷ &nbsp; ${todaySchedule.length} classes today</span></div></div><button class="brief-link" data-page="announcements">Explore updates <span>→</span></button></section>
     <section class="metrics-grid" aria-label="Campus overview">
       <article class="metric-card"><span class="metric-icon metric-purple">▤</span><span class="metric-label">Campus updates</span><strong>${announcements.length}</strong><small>Notices to explore</small></article>
       <article class="metric-card"><span class="metric-icon metric-orange">▦</span><span class="metric-label">Upcoming events</span><strong>${events.length}</strong><small>Find your next thing</small></article>
-      <article class="metric-card"><span class="metric-icon metric-green">◷</span><span class="metric-label">Classes today</span><strong>${schedule.length}</strong><small>Next class at ${schedule[0].time}</small></article>
+      <article class="metric-card"><span class="metric-icon metric-green">◷</span><span class="metric-label">Classes today</span><strong>${todaySchedule.length}</strong><small>Next class at ${todaySchedule.length ? todaySchedule[0].time : "—"}</small></article>
       <article class="metric-card"><span class="metric-icon metric-blue">♧</span><span class="metric-label">Student clubs</span><strong>${clubs.length}</strong><small>Find your community</small></article>
     </section>
     <div class="dashboard-grid"><div class="left-stack"><section class="panel"><div class="panel-heading"><div><h3>Latest announcements</h3><p>Important updates from around campus</p></div><button class="text-link" data-page="announcements">View all →</button></div><div class="notice-list">${announcements.slice(0,3).map(announcementMarkup).join("")}</div></section>
       <section class="panel"><div class="panel-heading"><div><h3>Coming up on campus</h3><p>Save a spot at something you’ll love</p></div><button class="text-link" data-page="events">All events →</button></div>${events.slice(0,3).map(item => eventMarkup(item, false)).join("")}</section></div>
-      <div class="right-stack">      <section class="panel"><div class="panel-heading"><div><h3>Your day</h3><p>${today.toLocaleDateString("en-US", { weekday: "long" })} · 3 classes</p></div><button class="text-link" data-page="timetable">Full week →</button></div><div class="schedule-list">${schedule.map(item => `<div class="schedule-item"><time class="schedule-time">${item.time}</time><span class="schedule-color ${item.tone}"></span><div class="schedule-info"><strong>${item.title}</strong><small>${item.room}</small></div></div>`).join("")}</div></section>
+      <div class="right-stack">      <section class="panel"><div class="panel-heading"><div><h3>Your day</h3><p>${today.toLocaleDateString("en-US", { weekday: "long" })} · ${todaySchedule.length} classes</p></div><button class="text-link" data-page="timetable">Full week →</button></div><div class="schedule-list">${todaySchedule.map(item => `<div class="schedule-item"><time class="schedule-time">${item.time}</time><span class="schedule-color ${item.tone}"></span><div class="schedule-info"><strong>${item.title}</strong><small>${item.room}</small></div></div>`).join("")}</div></section>
       <section class="panel"><div class="panel-heading"><div><h3>Quick links</h3><p>Your everyday essentials</p></div></div><div class="quick-links"><button class="filter-button" data-page="resources">▣ &nbsp; Course resources</button> <button class="filter-button" data-page="lost-found">⌕ &nbsp; Lost &amp; found</button> <button class="filter-button" data-page="clubs">♧ &nbsp; Find a club</button></div></section></div></div>`;
 }
 
@@ -428,7 +465,8 @@ function searchMarkup(query) {
     ...events.map(item => ({ title: item.title, text: item.detail, type: item.category, kind: "Event" })),
     ...resources.map(item => ({ title: item.title, text: `${item.subjectCode} ${item.subjectName} ${item.text} ${item.uploadedBy}`, type: item.type, kind: "Resource" })),
     ...lostItems.map(item => ({ title: item.title, text: item.text, type: item.type, kind: "Lost & found" })),
-    ...clubs.map(item => ({ title: item.title, text: item.text, type: item.type, kind: "Club" }))
+    ...clubs.map(item => ({ title: item.title, text: item.text, type: item.type, kind: "Club" })),
+    ...placementJobs.map(item => ({ title: `${item.company} ${item.title}`, text: `${item.location} ${item.eligibility.join(" ")} ${item.skills.join(" ")}`, type: "Placement", kind: "Placement" }))
   ];
   const matches = searchableItems.filter(item => `${item.title} ${item.text} ${item.type}`.toLowerCase().includes(query));
   const cards = matches.map(item => `<article class="listing-card searchable"><span class="tag">${item.kind}</span><h3 style="margin-top:10px">${item.title}</h3><p>${item.text}</p><div class="listing-meta"><span>${item.type}</span></div></article>`).join("");
@@ -438,6 +476,26 @@ function searchMarkup(query) {
 function timetableMarkup(dayName) {
   const items = scheduleByDay[dayName] || scheduleByDay.Monday;
   return items.map(item => `<div class="schedule-item"><time class="schedule-time">${item.time}</time><span class="schedule-color ${item.tone === "purple" ? "" : item.tone}" ${item.tone === "purple" ? 'style="background:#c295db"' : ""}></span><div class="schedule-info"><strong>${item.title}</strong><small>${item.room}</small></div></div>`).join("");
+}
+
+function placementCardMarkup(job) {
+  const applied = appliedPlacements.has(job.id);
+  return `<article class="placement-card">
+    <div class="placement-card-heading"><div><span class="placement-company">${job.company}</span><h2>${job.title}</h2></div><span class="placement-employment">${job.employment}</span></div>
+    <div class="placement-summary"><span>⌖ ${job.location}</span><strong>${job.package}</strong></div>
+    <div class="placement-section"><h3>Eligibility criteria</h3><ul>${job.eligibility.map(item => `<li>${item}</li>`).join("")}</ul></div>
+    <div class="placement-section"><h3>Skills to highlight</h3><div class="placement-tags">${job.skills.map(skill => `<span>${skill}</span>`).join("")}</div></div>
+    <div class="placement-section"><h3>Role features</h3><div class="placement-features">${job.features.map(feature => `<span>✓ ${feature}</span>`).join("")}</div></div>
+    <div class="placement-card-footer"><span class="placement-deadline">Apply by ${job.deadline}</span><button class="action-button placement-apply-button ${applied ? "applied" : ""}" type="button" data-action="apply-placement" data-job-id="${job.id}" ${applied ? "disabled" : ""}>${applied ? "Successfully applied ✓" : "Apply now"}</button></div>
+  </article>`;
+}
+
+function placementsPage() {
+  const appliedCount = placementJobs.filter(job => appliedPlacements.has(job.id)).length;
+  return `<div class="section-heading placement-page-heading"><div><div class="eyebrow">CAREER OPPORTUNITIES</div><h1>Placements</h1><p>Explore current openings, review eligibility, and apply for roles that fit your goals.</p></div><span class="placement-open-count">${placementJobs.length - appliedCount} open roles</span></div>
+    <section class="placement-banner"><div class="placement-banner-icon">✧</div><div><strong>Your next opportunity starts here</strong><p>Check each role's criteria and application deadline before applying. Your applications are saved in this browser.</p></div><span class="placement-applied-count">${appliedCount} applied</span></section>
+    <div class="placement-grid">${placementJobs.map(placementCardMarkup).join("")}</div>
+    <p class="placement-demo-note">Demo listings for the student portal. Applications are not sent to employers.</p>`;
 }
 
 function renderPage(page, updateHistory = true) {
@@ -465,6 +523,7 @@ function renderPage(page, updateHistory = true) {
   }
   if (activePage === "lost-found") content.innerHTML = listingPage("Lost & found", "Lost something or found an item? Help it find its way home.", lostItems, ["All", "Lost", "Found"], "lost");
   if (activePage === "clubs") content.innerHTML = listingPage("Clubs & societies", "Find your people. Explore the groups that make Northfield yours.", clubs, ["All", "Arts", "Community", "Technology", "Design"], "club");
+  if (activePage === "placements") content.innerHTML = placementsPage();
   if (activePage === "profile") content.innerHTML = profilePage();
   if (activePage === "timetable") {
     const today = new Date();
@@ -578,6 +637,19 @@ document.addEventListener("click", event => {
       const resource = resources.find(item => item.id === action.dataset.resourceId);
       if (resource) return openAssignmentSubmission(resource);
     }
+    if (action.dataset.action === "apply-placement") {
+      const job = placementJobs.find(item => item.id === action.dataset.jobId);
+      if (!job || appliedPlacements.has(job.id)) return;
+      appliedPlacements.add(job.id);
+      writeStoredSet("campusconnect.appliedPlacements", appliedPlacements);
+      action.textContent = "Successfully applied ✓";
+      action.classList.add("applied");
+      action.disabled = true;
+      const appliedCount = placementJobs.filter(item => appliedPlacements.has(item.id)).length;
+      document.querySelector(".placement-applied-count").textContent = `${appliedCount} applied`;
+      document.querySelector(".placement-open-count").textContent = `${placementJobs.length - appliedCount} open roles`;
+      return showToast(`Successfully applied for ${job.title}.`);
+    }
     if (action.dataset.action === "resource") return showModal(title, "This resource is available to Northfield students. Sign in with your campus account to access the full document.", "Continue to resource");
     if (action.dataset.action === "contact") return showModal(title, "Contact the Student Union front desk to arrange a pickup or share more details about this item.", "Got it");
     if (action.dataset.action === "report") return showModal("Report a lost or found item", "Visit the Student Union front desk to submit a report. Include when and where you lost or found the item so we can help reunite it with its owner.", "Got it");
@@ -651,7 +723,16 @@ const appShell = document.getElementById("app-shell");
 const loginForm = document.getElementById("login-form");
 const loginEmail = document.getElementById("login-email");
 const loginPassword = document.getElementById("login-password");
+const passwordToggle = document.getElementById("password-toggle");
 const loginError = document.getElementById("login-error");
+
+passwordToggle.addEventListener("click", () => {
+  const isVisible = loginPassword.type === "text";
+  loginPassword.type = isVisible ? "password" : "text";
+  passwordToggle.textContent = isVisible ? "Show" : "Hide";
+  passwordToggle.setAttribute("aria-label", `${isVisible ? "Show" : "Hide"} password`);
+  passwordToggle.setAttribute("aria-pressed", String(!isVisible));
+});
 
 function showCampusPortal() {
   loginPage.classList.add("hidden");
@@ -677,6 +758,7 @@ loginForm.addEventListener("submit", event => {
 
   loginError.textContent = "";
   showCampusPortal();
+  showToast("Logged in successfully.");
 });
 
 const installAppButton = document.getElementById("install-app");

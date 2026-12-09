@@ -34,7 +34,10 @@
           <label for="login-email">Email address</label>
           <input id="login-email" name="email" type="email" autocomplete="email" placeholder="Enter your email" required />
           <label for="login-password">Password</label>
-          <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+          <div class="password-field">
+            <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+            <button class="password-toggle" id="password-toggle" type="button" aria-controls="login-password" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
           <p class="login-error" id="login-error" role="alert" aria-live="polite"></p>
           <button class="login-submit" type="submit">Sign in <span>→</span></button>
         </form>
@@ -71,6 +74,7 @@
           <button class="nav-item" data-page="lost-found"><span class="nav-icon">⌕</span>Lost &amp; found</button>
           <button class="nav-item" data-page="resources"><span class="nav-icon">▣</span>Resources</button>
           <button class="nav-item" data-page="clubs"><span class="nav-icon">♧</span>Clubs &amp; societies</button>
+          <button class="nav-item placement-nav-item" data-page="placements"><span class="nav-icon">✧</span>Placements<span class="nav-count">NEW</span></button>
         </nav>
         <div class="sidebar-bottom">
           <div class="help-card"><span class="help-icon">✳</span><strong>Need a hand?</strong><p>We’re here to help you find your way.</p><button data-toast="Opening the student support centre…">Visit help centre <span>→</span></button></div>
